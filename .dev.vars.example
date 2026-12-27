@@ -1,0 +1,6 @@
+# Optional: point this plugin at your mcp-core Worker for automatic registration
+CORE_ROUTER_URL="https://mcp-core.your-subdomain.workers.dev"
+PLUGIN_REGISTER_TOKEN="same-secret-as-mcp-core"
+
+# Optional: URL of your deployed mcp-plugin-circuit-sim Worker for maker_circuit(mode="simulate")
+CIRCUIT_SIM_URL="https://mcp-plugin-circuit-sim.your-subdomain.workers.dev"
