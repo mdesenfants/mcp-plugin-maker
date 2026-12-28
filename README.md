@@ -4,12 +4,16 @@
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/mdesenfants/mcp-plugin-maker)
 
-## MCP Tools
+## Why It Exists (LLM Guardrail)
 
-- `maker_cutlist` — Kerf-aware 1D lumber/bar and 2D sheet-goods optimizer with `/maker/view` and `/maker/svg` diagrams
-- `maker_circuit` — Ohm's law, voltage dividers, E12 LED resistors, round-trip AWG wire drop, battery/solar sizing, plus optional `mode="simulate"` delegation to [mcp-plugin-circuit-sim](https://github.com/mdesenfants/mcp-plugin-circuit-sim) via `CIRCUIT_SIM_URL`
-- `maker_geo` — Haversine distance/bearing, destination coordinates, slope grade, and multi-point elevation path stats
-- `maker_thermo` — Heatsink $R_{th}$ & junction temp, Peltier TEC hot-side & COP, space/sensible BTU, and Darcy-Weisbach pipe pressure drop
+Models ignore saw kerfs, round-trip wire resistance, and thermal limits. This plugin solves cut layouts, voltage drops, grades, and heat loads deterministically.
+
+## MCP Tools & Examples
+
+- `maker_cutlist` — `{"mode":"2d","sheet_width":48,"sheet_height":96,"kerf":0.125,"parts":[{"label":"shelf","width":12,"height":36,"qty":4}]}`
+- `maker_circuit` — `{"mode":"wire_drop","voltage":12,"current":10,"length_ft":25,"awg":12}`
+- `maker_geo` — `{"mode":"grade","rise":12,"run":100}`
+- `maker_thermo` — `{"mode":"heatsink","power_w":35,"t_ambient_c":25,"t_junction_max_c":105,"r_sa":1.2}`
 
 ## Endpoints
 
