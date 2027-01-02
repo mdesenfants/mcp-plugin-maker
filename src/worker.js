@@ -8,6 +8,10 @@
 //   - maker_thermo:  Heatsink R_th, Peltier hot-side, BTU/sensible heat, pipe drop
 // ============================================================================
 
+import { computeSolarPosition, computeDailySunPath, computeSeasonalEnvelopes } from "./sunpath.js";
+import { solveHomography4Point, measureDistanceMm, measurePolygonAreaMm2 } from "./homography.js";
+import { computeSlopeAspect, computeD8Flow, summarizeDrainageRunoff } from "./dem.js";
+
 const SERVICE_INFO = { name: "mcp-plugin-maker", version: "1.1.0" };
 const r2 = (v) => (Number.isFinite(v) ? Number(v.toFixed(2)) : null);
 const r4 = (v) => (Number.isFinite(v) ? Number(v.toFixed(4)) : null);
@@ -615,6 +619,82 @@ const TOOLS = {
       },
     },
     handler: async (args) => handleThermo(args),
+  },
+  maker_sunpath: {
+    definition: {
+      name: "maker_sunpath",
+      description: "Sun-path & shadow azimuth envelopes (position, daily curve, or seasonal solstice/equinox). Defaults to Alderwood Manor, WA (47.82N, 122.28W).",
+      inputSchema: {
+        type: "object",
+        properties: {
+          mode: { type: "string", enum: ["position", "daily", "seasonal"], default: "seasonal" },
+          date: { type: "string" },
+          year: { type: "number", default: 2027 },
+          localHour: { type: "number", default: 12 },
+          latDeg: { type: "number" },
+          lonDeg: { type: "number" },
+          tzOffsetHours: { type: "number" },
+          objectHeightM: { type: "number", default: 2.4384 },
+          stepHours: { type: "number", default: 1 },
+        },
+      },
+    },
+    handler: async (args = {}) => {
+      const mode = String(args.mode || "seasonal").toLowerCase();
+      if (mode === "position") return computeSolarPosition(args);
+      if (mode === "daily") return computeDailySunPath(args);
+      if (mode === "seasonal") return computeSeasonalEnvelopes(args);
+      throw new Error("Unsupported maker_sunpath mode: " + mode);
+    },
+  },
+  maker_homography: {
+    definition: {
+      name: "maker_homography",
+      description: "4-point planar homography solver (mode='solve'), calibrated distance in mm/in (mode='distance'), and planar polygon area in mm^2/cm^2 (mode='area').",
+      inputSchema: {
+        type: "object",
+        properties: {
+          mode: { type: "string", enum: ["solve", "distance", "area"], default: "solve" },
+          srcPoints: { type: "array" },
+          dstPoints: { type: "array" },
+          H: { type: "array", items: { type: "number" } },
+          pxA: { type: "array", items: { type: "number" } },
+          pxB: { type: "array", items: { type: "number" } },
+          pixelVertices: { type: "array" },
+        },
+      },
+    },
+    handler: async (args = {}) => {
+      const mode = String(args.mode || "solve").toLowerCase();
+      if (mode === "solve") return solveHomography4Point(args.srcPoints, args.dstPoints);
+      if (mode === "distance") return measureDistanceMm(args.H, args.pxA, args.pxB);
+      if (mode === "area") return measurePolygonAreaMm2(args.H, args.pixelVertices);
+      throw new Error("Unsupported maker_homography mode: " + mode);
+    },
+  },
+  maker_dem: {
+    definition: {
+      name: "maker_dem",
+      description: "DEM elevation grid terrain & drainage analyzer: Horn 3x3 slope/aspect (mode='slope'), D8 flow direction/accumulation (mode='flow'), and rational-method runoff summary (mode='runoff').",
+      inputSchema: {
+        type: "object",
+        properties: {
+          mode: { type: "string", enum: ["slope", "flow", "runoff"], default: "runoff" },
+          dem: { type: "array" },
+          cellSizeM: { type: "number", default: 1 },
+          rainfallMmPerHr: { type: "number", default: 12.7 },
+          runoffCoefficient: { type: "number", default: 0.35 },
+        },
+        required: ["dem"],
+      },
+    },
+    handler: async (args = {}) => {
+      const mode = String(args.mode || "runoff").toLowerCase();
+      if (mode === "slope") return computeSlopeAspect(args.dem, args.cellSizeM);
+      if (mode === "flow") return computeD8Flow(args.dem, args.cellSizeM);
+      if (mode === "runoff") return summarizeDrainageRunoff(args);
+      throw new Error("Unsupported maker_dem mode: " + mode);
+    },
   },
 };
 
